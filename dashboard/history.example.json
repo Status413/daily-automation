@@ -1,0 +1,95 @@
+{
+  "history": [
+    {
+      "accounts": [
+        {
+          "balance": 8000,
+          "gained": 280,
+          "label": "主账号",
+          "outcome": "partial"
+        }
+      ],
+      "date": "2025-12-30",
+      "rewards": {
+        "balance": 8000,
+        "gained": 280,
+        "outcome": "partial"
+      },
+      "v2ex": {
+        "ok": true,
+        "streak": 5
+      },
+      "yhlol": {
+        "level": 2,
+        "ok": true,
+        "points": 50,
+        "xp": 100
+      },
+      "zodgame": {
+        "ok": true,
+        "total_days": 10
+      }
+    },
+    {
+      "accounts": [
+        {
+          "balance": 8280,
+          "gained": 280,
+          "label": "主账号",
+          "outcome": "partial"
+        }
+      ],
+      "date": "2025-12-31",
+      "rewards": {
+        "balance": 8280,
+        "gained": 280,
+        "outcome": "partial"
+      },
+      "v2ex": {
+        "ok": true,
+        "streak": 6
+      },
+      "yhlol": {
+        "level": 2,
+        "ok": true,
+        "points": 50,
+        "xp": 100
+      },
+      "zodgame": {
+        "ok": true,
+        "total_days": 11
+      }
+    },
+    {
+      "accounts": [
+        {
+          "balance": 8580,
+          "gained": 300,
+          "label": "主账号",
+          "outcome": "partial"
+        }
+      ],
+      "date": "2026-01-01",
+      "rewards": {
+        "balance": 8580,
+        "gained": 300,
+        "outcome": "partial"
+      },
+      "v2ex": {
+        "ok": true,
+        "streak": 6
+      },
+      "yhlol": {
+        "level": 2,
+        "ok": true,
+        "points": 50,
+        "xp": 100
+      },
+      "zodgame": {
+        "ok": true,
+        "total_days": 11
+      }
+    }
+  ],
+  "updated_at_sgt": "2026-01-01 12:00:00"
+}

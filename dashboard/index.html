@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>每日自动化</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f2f2f7; --surface:#ffffff; --surface-alt:#e5e5ea; --text:#1c1c1e; --dim:#8a8a8f;
+  --border:#e2e2e6; --accent:#248a3d; --accent-dim:#e3f6e9; --warn:#b96a00; --warn-bg:#fff3df;
+  --bad:#d70015; --bad-bg:#ffe9e7;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000000; --surface:#1c1c1e; --surface-alt:#2c2c2e; --text:#f2f2f7; --dim:#98989f;
+    --border:#2c2c2e; --accent:#30d158; --accent-dim:#1a3a26; --warn:#ff9f0a; --warn-bg:#33270e;
+    --bad:#ff453a; --bad-bg:#3a1d1a; }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.home{min-height:100vh;min-height:100dvh;background:var(--bg);animation:ios-pop .32s cubic-bezier(.32,.72,0,1) both}
+.wrap{max-width:672px;margin:0 auto;padding:0 16px 40px}
+.verdict-sec{padding-top:calc(24px + env(safe-area-inset-top));animation:ios-fade-up .45s cubic-bezier(.22,1,.36,1) both}
+.date-line{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:16px;line-height:24px;color:var(--dim)}
+.verdict{margin-top:8px;font-size:36px;line-height:40px;font-weight:600;letter-spacing:-.01em}
+.verdict.loading{font-size:30px;line-height:36px}
+.verdict.green{color:var(--accent)}
+.verdict.warn{color:var(--warn)}
+.verdict.dim{color:var(--dim)}
+.verdict .breathe-dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--accent);margin-right:12px;vertical-align:middle;animation:ios-pulse 1.4s ease-in-out infinite}
+.load-err{margin-top:12px;font-size:16px;line-height:24px;color:var(--bad)}
+.probs{margin-top:24px;border-radius:16px;background:var(--warn-bg);padding:12px 16px;animation:ios-fade-up .45s .07s cubic-bezier(.22,1,.36,1) both}
+.probs div{font-size:16px;line-height:28px;color:var(--warn)}
+.card-sec{margin-top:32px;animation:ios-fade-up .45s .13s cubic-bezier(.22,1,.36,1) both}
+.card{background:var(--surface);border-radius:16px;overflow:hidden;padding:0 16px;list-style:none}
+.card li+li{border-top:1px solid var(--border)}
+.row{display:flex;align-items:center;gap:12px;width:100%;margin:0 -16px;padding:16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:32px;transition:background-color .15s}
+.row:active{background:var(--surface-alt)}
+.row:active .chev{transform:translateX(4px)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;transition:background-color .5s}
+.dot.ok{background:var(--accent)}
+.dot.bad{background:var(--bad)}
+.dot.dim{background:var(--dim)}
+.name{flex:1;min-width:0;font-size:18px;line-height:28px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.date-word{font-size:16px;line-height:24px;color:var(--dim);flex:none}
+.val{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:18px;line-height:28px;color:var(--text);flex:none}
+.unit{font-size:14px;line-height:20px;color:var(--dim);margin-left:4px;flex:none}
+.chev{flex:none;font-size:24px;line-height:1;color:var(--dim);transition:transform .15s}
+.sub{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:10;opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .32s cubic-bezier(.32,.72,0,1),transform .32s cubic-bezier(.32,.72,0,1),visibility 0s .32s}
+.sub.open{opacity:1;visibility:visible;transform:translateX(0);transition:opacity .32s cubic-bezier(.32,.72,0,1),transform .32s cubic-bezier(.32,.72,0,1)}
+.sub-title-row{display:flex;align-items:center;gap:12px;padding-top:calc(24px + env(safe-area-inset-top))}
+.back{flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:var(--accent-dim);color:var(--accent);padding:8px 16px;font:inherit;font-size:16px;line-height:24px;font-weight:600;cursor:pointer;transition:transform .15s}
+.back:active{transform:scale(.95)}
+.sub h1{font-size:24px;line-height:32px;font-weight:600;color:var(--text)}
+.acct{font-size:14px;line-height:20px;color:var(--dim);margin:8px 0 0}
+.hist-sec{margin-top:24px}
+.sub.open .hist-sec{animation:ios-fade-up .45s .06s cubic-bezier(.22,1,.36,1) both}
+.hist-card{background:var(--surface);border-radius:16px;padding:16px}
+.glabel{font-size:16px;line-height:24px;font-weight:500;color:var(--text);margin:32px 0 0}
+.glabel:first-of-type{margin-top:0}
+.bars{margin-top:8px}
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.bar-row:last-child{margin-bottom:0}
+.bar-date{width:56px;flex:none;font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:14px;line-height:20px;color:var(--dim)}
+.bar-track{flex:1;height:20px;background:var(--surface-alt);border-radius:999px;overflow:hidden}
+.bar-fill{display:block;height:100%;background:var(--accent);width:0;transition:width .7s cubic-bezier(.22,1,.36,1)}
+.bar-fill.failed{background:var(--warn)}
+.bar-val{width:80px;flex:none;text-align:right;font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:16px;line-height:24px;color:var(--text)}
+@keyframes ios-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ios-pop{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+@keyframes ios-push{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes ios-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+@media (prefers-reduced-motion: reduce){
+  .home,.verdict-sec,.probs,.card-sec{animation:none !important}
+  .sub.open .hist-sec{animation:none !important}
+  .verdict .breathe-dot{animation:none !important}
+  .bar-fill{transition:none !important}
+  .sub,.sub.open{transition:none !important}
+}
+</style>
+</head>
+<body>
+<div class="home" id="home">
+  <div class="wrap">
+    <section class="verdict-sec">
+      <p class="date-line" id="dateLine"></p>
+      <p class="verdict loading" id="verdict">读取中…</p>
+      <p class="load-err" id="loadErr" hidden>读取失败，请稍后再试。</p>
+    </section>
+    <section class="probs" id="probs" hidden></section>
+    <section class="card-sec">
+      <ul class="card" id="rows"></ul>
+    </section>
+  </div>
+</div>
+<div class="sub" id="sub" aria-hidden="true">
+  <div class="wrap">
+    <div class="sub-title-row">
+      <button class="back" id="backBtn">‹ 返回</button>
+      <h1 id="subTitle"></h1>
+    </div>
+    <div class="acct" id="subAcct" hidden></div>
+    <section class="hist-sec">
+      <div class="hist-card" id="subBody"></div>
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>\"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function afterArrow(detail, word){
+    if(!detail) return null;
+    var m = detail.match(new RegExp(word + "\\s*\\d+\\s*->\\s*(\\d+)"));
+    if(m) return parseInt(m[1], 10);
+    m = detail.match(new RegExp(word + "\\s*(\\d+)"));
+    return m ? parseInt(m[1], 10) : null;
+  }
+  function shortDate(d){ return d ? d.slice(5) : ""; } // YYYY-MM-DD -> MM-DD
+  function formatDateLine(d){
+    if(!d) return "";
+    var p = d.split("-");
+    var y = parseInt(p[0], 10), m = parseInt(p[1], 10), day = parseInt(p[2], 10);
+    var wd = ["周日","周一","周二","周三","周四","周五","周六"][new Date(y, m - 1, day).getDay()];
+    return m + "月" + day + "日" + wd;
+  }
+
+  function dotFor(ok, hasError){
+    if(ok === true) return "ok";
+    if(ok === false && hasError) return "bad";
+    return "dim";
+  }
+
+  var state = { stats:null, friend:null, history:[] };;
+
+  function latestFriend(){
+    var h = (state.friend && state.friend.history) || [];
+    if(!h.length) return null;
+    var sorted = h.slice().sort(function(a,b){ return (a.date||"") < (b.date||"") ? -1 : 1; });
+    return sorted[sorted.length - 1];
+  }
+
+  function renderHome(){
+    var s = state.stats, x = latestFriend();
+    if(!s){
+      $("dateLine").textContent = "";
+      var vv = $("verdict");
+      vv.textContent = "还没有数据";
+      vv.className = "verdict";
+      $("probs").hidden = true;
+      $("rows").innerHTML = "";
+      return;
+    }
+    var probs = s.problems || [];
+    var running = !!(s.rewards && s.rewards.running);
+    var ci = s.checkins || {};
+    $("dateLine").textContent = s.date ? formatDateLine(s.date) : "";
+
+    var rows = [];
+    var rTotal = x ? x.total_gained : null;
+    var rDot = "dim";
+    if(running){ rDot = "ok"; }
+    else if(x){ rDot = "ok"; }
+    else if(s.rewards && s.rewards.outcome){ rDot = "bad"; }
+    var rDateWord = "";
+    if(x && s.date && x.date && x.date !== s.date){ rDateWord = shortDate(x.date); }
+    rows.push({key:"rewards", name:"Rewards", dot:rDot,
+      val:(rTotal == null ? null : "+" + rTotal), unit:"积分", dateWord:rDateWord});
+    var y = ci.yhlol || {};
+    rows.push({key:"yhlol", name:"云尾图书馆", dot:dotFor(y.ok, !!y.error),
+      val:(y.points != null ? String(y.points) : null), unit:"积分", dateWord:""});
+    var vx = ci.v2ex || {};
+    var streak = afterArrow(vx.detail, "streak");
+    if(streak == null){
+      var hv = state.history.slice().reverse().find(function(r){ return r.v2ex && r.v2ex.streak != null; });
+      streak = hv ? hv.v2ex.streak : null;
+    }
+    rows.push({key:"v2ex", name:"V2EX", dot:dotFor(vx.ok, !!vx.error),
+      val:(streak == null ? null : String(streak)), unit:"天连签", dateWord:""});
+    var z = ci.zodgame || {};
+    var days = afterArrow(z.detail, "total");
+    if(days == null){
+      var hz = state.history.slice().reverse().find(function(r){ return r.zodgame && r.zodgame.total_days != null; });
+      days = hz ? hz.zodgame.total_days : null;
+    }
+    rows.push({key:"zodgame", name:"zodgame", dot:dotFor(z.ok, !!z.error),
+      val:(days == null ? null : String(days)), unit:"天累计", dateWord:""});
+
+    var v = $("verdict");
+    var anyNotOk = rows.some(function(r){ return r.dot !== "ok"; });
+    if(probs.length){
+      v.textContent = "⚠ " + probs.length + " 项异常";
+      v.className = "verdict warn";
+      var pb = $("probs");
+      pb.innerHTML = probs.map(function(p){ return "<div>⚠ " + esc(p) + "</div>"; }).join("");
+      pb.hidden = false;
+    } else if(running){
+      v.innerHTML = '<span class="breathe-dot"></span>跑批中';
+      v.className = "verdict";
+      $("probs").hidden = true;
+    } else if(anyNotOk){
+      v.textContent = "部分未取得";
+      v.className = "verdict dim";
+      $("probs").hidden = true;
+    } else {
+      v.textContent = "全部正常 ✓";
+      v.className = "verdict green";
+      $("probs").hidden = true;
+    }
+
+    $("rows").innerHTML = rows.map(function(r){
+      var num = (r.val == null ? "—" : esc(r.val));
+      var dw = r.dateWord ? '<span class="date-word">' + esc(r.dateWord) + '</span>' : '';
+      return '<li><button class="row" data-key="' + r.key + '">' +
+        '<span class="dot ' + r.dot + '"></span>' +
+        '<span class="name">' + esc(r.name) + '</span>' + dw +
+        '<span class="val">' + num + '</span><span class="unit">' + esc(r.unit) + '</span>' +
+        '<span class="chev">›</span></button></li>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".row"), function(btn){
+      btn.addEventListener("click", function(){ openSub(btn.getAttribute("data-key")); });
+    });
+  }
+
+  function bars(list, signed){
+    var items = list.filter(function(it){ return it.value != null; });
+    if(!items.length) return '<div class="glabel">暂无数据</div>';
+    var max = Math.max.apply(null, items.map(function(it){ return it.value; })) || 1;
+    return '<ul class="bars">' + items.map(function(it, idx){
+      var w = Math.max(4, Math.round(it.value / max * 100));
+      var disp = signed ? ("+" + it.value) : String(it.value);
+      return '<li class="bar-row"><span class="bar-date">' + esc(shortDate(it.date)) + '</span>' +
+        '<div class="bar-track"><div class="bar-fill" data-w="' + w + '" style="transition-delay:' + (idx*45) + 'ms"></div></div>' +
+        '<span class="bar-val">' + esc(disp) + '</span></li>';
+    }).join("") + '</ul>';
+  }
+  function animateBars(){
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        Array.prototype.forEach.call(document.querySelectorAll("#subBody .bar-fill"), function(el){
+          el.style.width = el.getAttribute("data-w") + "%";
+        });
+      });
+    });
+  }
+
+  function openSub(key){
+    var title = "", acct = "", body = "";
+    var hist = state.history.slice().sort(function(a,b){ return (a.date||"") < (b.date||"") ? -1 : 1; });
+    if(key === "rewards"){
+      title = "Rewards";
+      var labels = ((state.stats && state.stats.accounts) || []).map(function(a){ return a.label; }).filter(Boolean);
+      acct = labels.length ? "账号：" + labels.join(" · ") : "";
+      var xh = ((state.friend && state.friend.history) || []).slice().sort(function(a,b){ return (a.date||"") < (b.date||"") ? -1 : 1; });
+      body += '<h3 class="glabel">每天合计</h3>' + bars(xh.map(function(r){ return {date:r.date, value:r.total_gained}; }), true);
+      body += '<h3 class="glabel">本地</h3>' + bars(xh.map(function(r){ return {date:r.date, value:r.local_gained}; }), true);
+      body += '<h3 class="glabel">云端</h3>' + bars(xh.map(function(r){ return {date:r.date, value:r.remote_gained}; }), true);
+    } else if(key === "yhlol"){
+      title = "云尾图书馆";
+      body = '<h3 class="glabel">积分</h3>' + bars(hist.map(function(r){ return {date:r.date, value:(r.yhlol && r.yhlol.points != null ? r.yhlol.points : null)}; }), false);
+    } else if(key === "v2ex"){
+      title = "V2EX";
+      body = '<h3 class="glabel">连签天数</h3>' + bars(hist.map(function(r){ return {date:r.date, value:(r.v2ex && r.v2ex.streak != null ? r.v2ex.streak : null)}; }), false);
+    } else if(key === "zodgame"){
+      title = "zodgame";
+      body = '<h3 class="glabel">累计天数</h3>' + bars(hist.map(function(r){ return {date:r.date, value:(r.zodgame && r.zodgame.total_days != null ? r.zodgame.total_days : null)}; }), false);
+    }
+    $("subTitle").textContent = title;
+    var sa = $("subAcct");
+    if(acct){ sa.textContent = acct; sa.hidden = false; } else { sa.hidden = true; }
+    $("subBody").innerHTML = body;
+    var sub = $("sub");
+    sub.scrollTop = 0;
+    sub.setAttribute("aria-hidden", "false");
+    sub.classList.add("open");
+    animateBars();
+  }
+  function closeSub(){
+    var sub = $("sub");
+    sub.classList.remove("open");
+    sub.setAttribute("aria-hidden", "true");
+  }
+  $("backBtn").addEventListener("click", closeSub);
+
+  // Demo data: these *.example.json files are placeholders with fake numbers.
+  // To show real data, replace them with your own stats.json / friend.json /
+  // history.json and point the fetches below at those files.
+  function load(){
+    Promise.all([
+      fetch("./stats.example.json").then(function(r){ if(!r.ok) throw new Error("stats"); return r.json(); }),
+      fetch("./friend.example.json").then(function(r){ if(!r.ok) throw new Error("friend"); return r.json(); }),
+      fetch("./history.example.json").then(function(r){ if(!r.ok) throw new Error("history"); return r.json(); }).catch(function(){ return {history:[]}; })
+    ]).then(function(res){
+      state.stats = res[0]; state.friend = res[1]; state.history = (res[2] && res[2].history) || [];
+      $("loadErr").hidden = true;
+      renderHome();
+    }).catch(function(){
+      $("dateLine").textContent = "";
+      var v = $("verdict");
+      v.textContent = "还没有数据";
+      v.className = "verdict";
+      $("probs").hidden = true;
+      $("rows").innerHTML = "";
+      $("loadErr").hidden = false;
+    });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Credentials, sessions, logs, local config — never commit these.
+config.json
+.env
+cookies.json
+cookie.txt
+*.log
+sessions/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
